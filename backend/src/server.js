@@ -4,7 +4,19 @@ require("dotenv").config();
 const app = require("./app");
 const pool = require("./config/database");
 
-const PORT = process.env.PORT || 5000;
+// Vite proxies /api to port 8080 (see frontend/vite.config.js)
+const PORT = process.env.PORT || 8080;
+
+const REQUIRED_ENV = ["DATABASE_URL", "ACCESS_SECRET", "REFRESH_SECRET"];
+const GITHUB_ENV = ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "GITHUB_CALLBACK_URL"];
+const missing = REQUIRED_ENV.filter((k) => !process.env[k]);
+if (missing.length) {
+  console.error(`Missing environment variables: ${missing.join(", ")}. See backend/.env.example`);
+  process.exit(1);
+}
+if (GITHUB_ENV.some((k) => !process.env[k])) {
+  console.warn("GitHub login disabled: GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET / GITHUB_CALLBACK_URL not all set");
+}
 
 const startServer = async () => {
   try {

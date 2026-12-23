@@ -1,5 +1,5 @@
-
 const express = require("express");
+const cookieParser = require("cookie-parser");
 const pool = require("./config/database");
 const eventsRoutes = require("./routes/events.routes");
 const authRoutes = require("./routes/auth.routes");
@@ -7,6 +7,7 @@ const authRoutes = require("./routes/auth.routes");
 const app = express();
 
 app.use(express.json({ limit: "10kb" }));
+app.use(cookieParser());
 
 app.get("/api/v1/health", async (req, res, next) => {
   try {
@@ -34,9 +35,16 @@ app.use((req, res) => {
   });
 });
 
+// Errors we raised on purpose (status < 500) keep their message.
+// Anything else is logged and hidden from the client.
 app.use((error, req, res, next) => {
-  console.error(error);
+  if (res.headersSent) return next(error);
 
+  if (error.status && error.status < 500 && error.message) {
+    return res.status(error.status).json({ success: false, message: error.message });
+  }
+
+  console.error(error);
   res.status(500).json({
     success: false,
     message: "Internal server error",
