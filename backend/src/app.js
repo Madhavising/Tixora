@@ -1,6 +1,8 @@
 
 const express = require("express");
 const pool = require("./config/database");
+const eventsRoutes = require("./routes/events.routes");
+const authRoutes = require("./routes/auth.routes");
 
 const app = express();
 
@@ -20,6 +22,10 @@ app.get("/api/v1/health", async (req, res, next) => {
     next(error);
   }
 });
+
+// Events API
+app.use("/api/v1/events", eventsRoutes);
+app.use("/api/auth", authRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

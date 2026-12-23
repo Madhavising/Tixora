@@ -1,0 +1,57 @@
+
+const pool = require("../config/database");
+
+const findPublishedEvents = async ({ limit, cursor }) => {
+    const query = `
+        SELECT
+            e.id::text AS id,
+            e.title,
+            e.description,
+            e.category,
+            e.banner_url,
+            e.starts_at,
+            e.ends_at,
+            e.price::text AS price,
+            e.currency,
+            v.name AS venue_name,
+            v.city AS venue_city
+
+        FROM events e
+
+        INNER JOIN venues v
+            ON e.venue_id = v.id
+
+        WHERE e.status = 'published'
+          AND (
+              $1::bigint IS NULL
+              OR e.id < $1::bigint
+          )
+
+        ORDER BY e.id DESC
+
+        LIMIT $2;
+    `;
+
+    const result = await pool.query(query, [
+        cursor || null,
+        limit + 1
+    ]);
+
+    const hasMore = result.rows.length > limit;
+
+    const events = result.rows.slice(0, limit);
+
+    const nextCursor = hasMore
+        ? events[events.length - 1].id
+        : null;
+
+    return {
+        events,
+        hasMore,
+        nextCursor
+    };
+};
+
+module.exports = {
+    findPublishedEvents
+};
