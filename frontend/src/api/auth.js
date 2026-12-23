@@ -4,8 +4,10 @@ export async function api(path, body) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body || {}),
   });
-  const data = res.status === 204 ? null : await res.json();
-  if (!res.ok) throw new Error(data.message);
+  if (res.status === 204) return null;
+  // proxy errors (backend down) return HTML, not JSON
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Something went wrong. Please try again.");
   return data;
 }
 

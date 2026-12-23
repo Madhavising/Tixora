@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 const input = "w-full rounded border border-gray-300 p-2";
 
 export default function Login() {
   const { user, login } = useAuth();
-  const [error, setError] = useState("");
+  const [searchParams] = useSearchParams();
+  // the GitHub callback sends failures back here as ?error=...
+  const [error, setError] = useState(searchParams.get("error") || "");
 
   // once logged in, leave this page
   if (user) return <Navigate to="/" replace />;
