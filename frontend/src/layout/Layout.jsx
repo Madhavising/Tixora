@@ -4,7 +4,7 @@ export default function Layout() {
   return (
     <>
       <header className="border-b p-4">
-        <Link to="/" className="text-xl font-bold">TicketHub</Link>
+        <Link to="/" className="text-xl font-bold">Tixora</Link>
       </header>
       <main className="mx-auto mt-12 max-w-sm space-y-4 p-4">
         <Outlet />
