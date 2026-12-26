@@ -56,6 +56,78 @@ const getEvents = async (req, res, next) => {
     }
 };
 
+const eventIdSchema = z.string()
+    .regex(/^[1-9]\d{0,18}$/)
+    .refine(
+        value => BigInt(value) <= 9223372036854775807n,
+        "Event ID is too large"
+    );
+
+const getEventById = async (req, res, next) => {
+    try {
+        const validation = eventIdSchema.safeParse(req.params.id);
+
+        if (!validation.success) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid event ID"
+            });
+        }
+
+        const event = await eventsRepository
+            .findPublishedEventById(validation.data);
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            data: event
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const getEventSeats = async (req, res, next) => {
+    try {
+        const validation = eventIdSchema.safeParse(req.params.id);
+
+        if (!validation.success) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid event ID"
+            });
+        }
+
+        const event = await eventsRepository
+            .findPublishedEventById(validation.data);
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            });
+        }
+
+        const seats = await eventsRepository
+            .findEventSeats(validation.data);
+
+        return res.status(200).json({
+            success: true,
+            data: seats
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
-    getEvents
+    getEvents,
+    getEventById,
+    getEventSeats
 };
