@@ -12,5 +12,6 @@ router.post(
   "/events/:id/seats",
   adminController.addEventSeats
 );
+router.patch("/events/:id/publish", adminController.publishEvent);
 
 module.exports = router;

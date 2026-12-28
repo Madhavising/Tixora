@@ -3,6 +3,7 @@ require("dotenv").config();
 
 const app = require("./app");
 const pool = require("./config/database");
+const { startReservationExpiryJob } = require("./jobs/reservationExpiry.job");
 
 // Vite proxies /api to port 8080 (see frontend/vite.config.js)
 const PORT = process.env.PORT || 8080;
@@ -27,6 +28,7 @@ const startServer = async () => {
 
     const server = app.listen(PORT, () => {
       console.log(`TicketHub API running on port ${PORT}`);
+      startReservationExpiryJob();
     });
 
     const shutdown = async () => {

@@ -122,8 +122,42 @@ const addEventSeats = async (req, res, next) => {
   }
 };
 
+const publishEvent = async (req, res, next) => {
+  try {
+    const validation = eventIdSchema.safeParse(
+      req.params.id
+    );
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event ID"
+      });
+    }
+
+    const event = await adminRepository.publishEventById(validation.data);
+
+    return res.status(200).json({
+      success: true,
+      message: "Event published successfully",
+      data: event
+    });
+  } catch (error) {
+    if (error.statusCode === 404 ||
+        error.statusCode === 409) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message
+      });
+    }
+
+    return next(error);
+  }
+};
+
 module.exports = {
   createVenue,
   createEvent,
-  addEventSeats
+  addEventSeats,
+  publishEvent
 };

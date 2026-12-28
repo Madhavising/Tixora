@@ -110,4 +110,68 @@ const createEventSeats = async (eventId, seats) => {
   }
 };
 
-module.exports = { createVenue, createEvent, createEventSeats };
+const publishEventById = async (eventId) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const eventResult = await client.query(
+      `SELECT id, status
+       FROM events
+       WHERE id = $1
+       FOR UPDATE`,
+      [eventId]
+    );
+
+    if (eventResult.rowCount === 0) {
+      const error = new Error("Event not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    if (eventResult.rows[0].status !== "draft") {
+      const error = new Error(
+        "Only draft events can be published"
+      );
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const seatsResult = await client.query(
+      `SELECT EXISTS (
+         SELECT 1
+         FROM seats
+         WHERE event_id = $1
+       ) AS has_seats`,
+      [eventId]
+    );
+
+    if (!seatsResult.rows[0].has_seats) {
+      const error = new Error(
+        "Add at least one seat before publishing"
+      );
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const result = await client.query(
+      `UPDATE events
+       SET status = 'published'
+       WHERE id = $1
+       RETURNING *`,
+      [eventId]
+    );
+
+    await client.query("COMMIT");
+
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+module.exports = { createVenue, createEvent, createEventSeats, publishEventById };

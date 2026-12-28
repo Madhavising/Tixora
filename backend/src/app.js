@@ -4,6 +4,8 @@ const pool = require("./config/database");
 const eventsRoutes = require("./routes/events.routes");
 const authRoutes = require("./routes/auth.routes");
 const adminRoutes = require("./routes/admin.routes");
+const bookingRoutes = require("./routes/booking.routes");
+
 const app = express();
 
 app.use(express.json({ limit: "10kb" }));
@@ -28,6 +30,7 @@ app.get("/api/v1/health", async (req, res, next) => {
 app.use("/api/v1/events", eventsRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/bookings", bookingRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
