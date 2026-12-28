@@ -1,4 +1,4 @@
-import { z } from "zod";
+const { z } = require("zod");
 
 const bigintIdSchema = z.string()
   .regex(/^[1-9]\d{0,18}$/, "Invalid ID")
@@ -13,7 +13,11 @@ const bigintIdSchema = z.string()
     "Invalid ID"
   );
 
-export const createBookingSchema = z.object({
+const createBookingSchema = z.object({
   event_id: bigintIdSchema,
   seat_id: bigintIdSchema
 });
+
+module.exports = {
+  createBookingSchema
+};
