@@ -15,6 +15,16 @@ const venueIdSchema = z.string().refine(
   { message: "Invalid venue ID" }
 );
 
+const venueListQuerySchema = z.object({
+  limit: z.coerce.number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(20),
+
+  cursor: venueIdSchema.optional()
+});
+
 const eventSchema = z.object({
   venue_id: venueIdSchema,
   title: z.string().trim().min(1).max(200),
@@ -38,6 +48,16 @@ const eventIdSchema = z.string()
     (id) => BigInt(id) <= 9223372036854775807n,
     "Invalid event ID"
   );
+const eventListQuerySchema = z.object({
+  limit: z.coerce.number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(20),
+
+  cursor: eventIdSchema.optional()
+});
+
 
 const seatSchema = z.object({
   section: z.string()
@@ -78,8 +98,11 @@ const createSeatsSchema = z.object({
 
 module.exports = {
   venueSchema,
+  venueIdSchema,
+  venueListQuerySchema,
   eventSchema,
   eventIdSchema,
+  eventListQuerySchema,
   seatSchema,
   createSeatsSchema
 };

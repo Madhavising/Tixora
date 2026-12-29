@@ -123,6 +123,130 @@ const reserveSeat = async ({
   }
 };
 
+const getMyBookings = async ({ userId, limit, cursor }) => {
+  const result = await pool.query(
+    `SELECT
+       o.id::text AS id,
+       o.status,
+       o.subtotal_amount::text AS subtotal_amount,
+       o.discount_amount::text AS discount_amount,
+       o.tax_amount::text AS tax_amount,
+       o.amount::text AS amount,
+       o.currency,
+       o.expires_at,
+       o.paid_at,
+       o.cancelled_at,
+       o.created_at,
+       o.updated_at,
+
+       COALESCE(
+         (
+           SELECT jsonb_agg(
+             jsonb_build_object(
+               'id', oi.id::text,
+               'event_id', e.id::text,
+               'event_title', e.title,
+               'starts_at', e.starts_at,
+               'venue_name', v.name,
+               'venue_city', v.city,
+               'section', s.section,
+               'row_label', s.row_label,
+               'seat_number', s.seat_number,
+               'seat_type', s.seat_type,
+               'price', oi.price::text,
+               'reservation_status', oi.reservation_status
+             )
+             ORDER BY oi.id
+           )
+           FROM order_items oi
+           INNER JOIN events e ON e.id = oi.event_id
+           INNER JOIN venues v ON v.id = e.venue_id
+           INNER JOIN seats s ON s.id = oi.seat_id
+           WHERE oi.order_id = o.id
+         ),
+         '[]'::jsonb
+       ) AS items
+
+     FROM orders o
+     WHERE o.user_id = $1
+       AND ($2::bigint IS NULL OR o.id < $2::bigint)
+     ORDER BY o.id DESC
+     LIMIT $3`,
+    [userId, cursor || null, limit + 1]
+  );
+
+  const hasMore = result.rows.length > limit;
+  const bookings = result.rows.slice(0, limit);
+
+  return {
+    bookings,
+    pagination: {
+      limit,
+      nextCursor: hasMore
+        ? bookings[bookings.length - 1].id
+        : null
+    }
+  };
+};
+
+const getMyBookingById = async ({ bookingId, userId }) => {
+  const result = await pool.query(
+    `SELECT
+       o.id::text AS id,
+       o.status,
+       o.subtotal_amount::text AS subtotal_amount,
+       o.discount_amount::text AS discount_amount,
+       o.tax_amount::text AS tax_amount,
+       o.amount::text AS amount,
+       o.currency,
+       o.expires_at,
+       o.paid_at,
+       o.cancelled_at,
+       o.created_at,
+       o.updated_at,
+
+       COALESCE(
+         (
+           SELECT jsonb_agg(
+             jsonb_build_object(
+               'id', oi.id::text,
+               'event_id', e.id::text,
+               'event_title', e.title,
+               'starts_at', e.starts_at,
+               'ends_at', e.ends_at,
+               'venue_name', v.name,
+               'venue_address', v.address,
+               'venue_city', v.city,
+               'venue_country', v.country,
+               'section', s.section,
+               'row_label', s.row_label,
+               'seat_number', s.seat_number,
+               'seat_type', s.seat_type,
+               'price', oi.price::text,
+               'reservation_status', oi.reservation_status
+             )
+             ORDER BY oi.id
+           )
+           FROM order_items oi
+           INNER JOIN events e ON e.id = oi.event_id
+           INNER JOIN venues v ON v.id = e.venue_id
+           INNER JOIN seats s ON s.id = oi.seat_id
+           WHERE oi.order_id = o.id
+         ),
+         '[]'::jsonb
+       ) AS items
+
+     FROM orders o
+     WHERE o.id = $1::bigint
+       AND o.user_id = $2::bigint`,
+    [bookingId, userId]
+  );
+
+  return result.rows[0] || null;
+};
+
 module.exports = {
-  reserveSeat
+  reserveSeat,
+  getMyBookings,
+  getMyBookingById
 };

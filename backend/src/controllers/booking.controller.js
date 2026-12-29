@@ -1,5 +1,14 @@
-const { createBookingSchema } = require("../schema/booking.schema");
-const { reserveSeat } = require("../repositories/booking.repository");
+const {
+  createBookingSchema,
+  bigintIdSchema,
+  bookingListQuerySchema
+} = require("../schema/booking.schema");
+
+const {
+  reserveSeat,
+  getMyBookings,
+  getMyBookingById
+} = require("../repositories/booking.repository");
 
 const createBooking = async (req, res, next) => {
   try {
@@ -37,6 +46,66 @@ const createBooking = async (req, res, next) => {
   }
 };
 
+const getMyBookingsController = async (req, res, next) => {
+  try {
+    const validation = bookingListQuerySchema.safeParse(req.query);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid query parameters",
+        errors: validation.error.issues
+      });
+    }
+
+    const result = await getMyBookings({
+      userId: req.user.id,
+      ...validation.data
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: result
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const getMyBookingByIdController = async (req, res, next) => {
+  try {
+    const validation = bigintIdSchema.safeParse(req.params.id);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking ID"
+      });
+    }
+
+    const booking = await getMyBookingById({
+      bookingId: validation.data,
+      userId: req.user.id
+    });
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: "Booking not found"
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: booking
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 module.exports = {
-  createBooking
+  createBooking,
+  getMyBookingsController,
+  getMyBookingByIdController
 };

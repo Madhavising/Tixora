@@ -2,6 +2,7 @@ const express = require("express");
 const cookieParser = require("cookie-parser");
 const pool = require("./config/database");
 const eventsRoutes = require("./routes/events.routes");
+const venuesRoutes = require("./routes/venues.routes");
 const authRoutes = require("./routes/auth.routes");
 const adminRoutes = require("./routes/admin.routes");
 const bookingRoutes = require("./routes/booking.routes");
@@ -28,6 +29,8 @@ app.get("/api/v1/health", async (req, res, next) => {
 
 // Events API
 app.use("/api/v1/events", eventsRoutes);
+app.use("/api/v1/venues", venuesRoutes);
+
 app.use("/api/auth", authRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/bookings", bookingRoutes);

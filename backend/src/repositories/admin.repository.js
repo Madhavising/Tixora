@@ -1,5 +1,117 @@
 const pool = require("../config/database");
 
+const getEvents = async ({ limit, cursor }) => {
+  const result = await pool.query(
+    `SELECT
+       e.id::text AS id,
+       e.title,
+       e.description,
+       e.category,
+       e.banner_url,
+       e.starts_at,
+       e.ends_at,
+       e.price::text AS price,
+       e.currency,
+       e.status,
+       e.venue_id::text AS venue_id,
+       v.name AS venue_name,
+       v.city AS venue_city,
+       v.country AS venue_country,
+       e.created_at
+     FROM events e
+     INNER JOIN venues v ON v.id = e.venue_id
+     WHERE ($1::bigint IS NULL OR e.id < $1::bigint)
+     ORDER BY e.id DESC
+     LIMIT $2`,
+    [cursor || null, limit + 1]
+  );
+
+  const hasMore = result.rows.length > limit;
+  const events = result.rows.slice(0, limit);
+
+  const nextCursor = hasMore
+    ? events[events.length - 1].id
+    : null;
+
+  return {
+    events,
+    hasMore,
+    nextCursor
+  };
+};
+
+const getEventById = async (eventId) => {
+  const result = await pool.query(
+    `SELECT
+       e.id::text AS id,
+       e.title,
+       e.description,
+       e.category,
+       e.banner_url,
+       e.starts_at,
+       e.ends_at,
+       e.sales_start_at,
+       e.sales_end_at,
+       e.price::text AS price,
+       e.currency,
+       e.status,
+       e.venue_id::text AS venue_id,
+       v.name AS venue_name,
+       v.address AS venue_address,
+       v.city AS venue_city,
+       v.state AS venue_state,
+       v.country AS venue_country,
+       v.capacity AS venue_capacity,
+       e.created_at,
+       e.updated_at
+     FROM events e
+     INNER JOIN venues v ON v.id = e.venue_id
+     WHERE e.id = $1::bigint`,
+    [eventId]
+  );
+
+  return result.rows[0] || null;
+};
+
+
+const getVenues = async ({ limit, cursor }) => {
+  const result = await pool.query(
+    `SELECT
+       id::text AS id,
+       name,
+       address,
+       city,
+       country,
+       capacity,
+       created_at
+     FROM venues
+     WHERE ($1::bigint IS NULL OR id < $1::bigint)
+     ORDER BY id DESC
+     LIMIT $2`,
+    [cursor || null, limit]
+  );
+
+  return result.rows;
+};
+
+const getVenueById = async (venueId) => {
+  const result = await pool.query(
+    `SELECT
+       id::text AS id,
+       name,
+       address,
+       city,
+       country,
+       capacity,
+       created_at
+     FROM venues
+     WHERE id = $1`,
+    [venueId]
+  );
+
+  return result.rows[0] || null;
+};
+
 const createVenue = async (venue) => {
   const { name, address, city, country, capacity } = venue;
 
@@ -174,4 +286,5 @@ const publishEventById = async (eventId) => {
   }
 };
 
-module.exports = { createVenue, createEvent, createEventSeats, publishEventById };
+module.exports = {   getEvents,
+  getEventById, getVenues, getVenueById,createVenue, createEvent, createEventSeats, publishEventById };
