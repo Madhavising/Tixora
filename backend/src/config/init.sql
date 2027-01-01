@@ -216,6 +216,7 @@ CREATE TABLE orders (
         CHECK (
             status IN (
                 'pending',
+                'confirmed',
                 'paid',
                 'cancelled',
                 'expired',
@@ -351,6 +352,7 @@ CREATE TABLE tickets (
 
     issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     checked_in_at TIMESTAMPTZ,
+    revoked_at TIMESTAMPTZ,
 
     CONSTRAINT tickets_order_item_fk
         FOREIGN KEY (order_item_id)
@@ -386,3 +388,17 @@ ON order_items (event_id);
 
 CREATE INDEX payments_order_id_index
 ON payments (order_id);
+
+-- Additional indexes for booking lifecycle, ticket management and public discovery.
+CREATE INDEX IF NOT EXISTS tickets_order_item_id_index
+ON tickets(order_item_id);
+
+CREATE INDEX IF NOT EXISTS order_items_event_status_index
+ON order_items(event_id, reservation_status);
+
+CREATE INDEX IF NOT EXISTS events_published_starts_id_index
+ON events(starts_at, id)
+WHERE status = 'published';
+
+CREATE INDEX IF NOT EXISTS venues_city_name_index
+ON venues(city, name);

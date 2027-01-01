@@ -45,7 +45,13 @@ const eventSchema = z.object({
 const eventIdSchema = z.string()
   .regex(/^[1-9]\d{0,18}$/, "Invalid event ID")
   .refine(
-    (id) => BigInt(id) <= 9223372036854775807n,
+    (id) => {
+      try {
+        return BigInt(id) <= 9223372036854775807n;
+      } catch {
+        return false;
+      }
+    },
     "Invalid event ID"
   );
 const eventListQuerySchema = z.object({

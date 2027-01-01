@@ -1,37 +1,33 @@
-const { z } = require("zod");
+
+const { venueIdSchema, getVenuesQuerySchema } = require("../schema/venues.schema");
 const venuesRepository = require("../repositories/venues.repository");
-
-const venueIdSchema = z.string().regex(/^[1-9]\d*$/);
-
-const venueListQuerySchema = z.object({
-  limit: z.coerce.number()
-    .int()
-    .min(1)
-    .max(100)
-    .default(20),
-
-  cursor: venueIdSchema.optional()
-});
 
 const getVenues = async (req, res, next) => {
   try {
-    const validation = venueListQuerySchema.safeParse(req.query);
-
+    const validation = getVenuesQuerySchema.safeParse(req.query);
     if (!validation.success) {
       return res.status(400).json({
         success: false,
         message: "Invalid query parameters",
-        errors: validation.error.issues
+        errors: validation.error.issues.map(issue => ({
+          field: issue.path.join("."),
+          message: issue.message
+        }))
       });
     }
 
-    const result = await venuesRepository.findVenues(
-      validation.data
-    );
-
+    const filters = validation.data;
+    const result = await venuesRepository.findVenues(filters);
     return res.status(200).json({
       success: true,
-      data: result
+      data: result.venues,
+      pagination: {
+        limit: filters.limit,
+        hasMore: result.hasMore,
+        nextCursor: result.nextCursor,
+        sortBy: filters.sortBy,
+        sortOrder: filters.sortOrder
+      }
     });
   } catch (error) {
     next(error);
@@ -41,35 +37,19 @@ const getVenues = async (req, res, next) => {
 const getVenueById = async (req, res, next) => {
   try {
     const validation = venueIdSchema.safeParse(req.params.id);
-
     if (!validation.success) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid venue ID"
-      });
+      return res.status(400).json({ success: false, message: "Invalid venue ID" });
     }
 
-    const venue = await venuesRepository.findVenueById(
-      validation.data
-    );
-
+    const venue = await venuesRepository.findVenueById(validation.data);
     if (!venue) {
-      return res.status(404).json({
-        success: false,
-        message: "Venue not found"
-      });
+      return res.status(404).json({ success: false, message: "Venue not found" });
     }
 
-    return res.status(200).json({
-      success: true,
-      data: venue
-    });
+    return res.status(200).json({ success: true, data: venue });
   } catch (error) {
     next(error);
   }
 };
 
-module.exports = {
-  getVenues,
-  getVenueById
-};
+module.exports = { getVenues, getVenueById };
