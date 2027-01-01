@@ -274,18 +274,33 @@ const listUsers = async ({ limit, cursor }) => {
   return { users, pagination: { limit, hasMore, nextCursor: hasMore ? users[users.length - 1].id : null } };
 };
 
+
 const updateUserActivation = async ({ userId, isActive }) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const current = await client.query(
+      "SELECT id, role, is_active FROM users WHERE id = $1::bigint FOR UPDATE",
+      [userId]
+    );
+    if (!current.rowCount) {
+      await client.query("COMMIT");
+      return null;
+    }
+
+    if (!isActive && current.rows[0].role === "admin" && current.rows[0].is_active) {
+      const admins = await client.query(
+        "SELECT COUNT(*)::int AS count FROM users WHERE role = 'admin' AND is_active = TRUE"
+      );
+      if (admins.rows[0].count <= 1) {
+        throw fail(409, "The last active administrator cannot be deactivated");
+      }
+    }
+
     const result = await client.query(
       "UPDATE users SET is_active = $1, updated_at = NOW() WHERE id = $2::bigint RETURNING id::text AS id, name, email, role, is_active, updated_at",
       [isActive, userId]
     );
-    if (!result.rowCount) {
-      await client.query("COMMIT");
-      return null;
-    }
     if (!isActive) {
       await client.query("DELETE FROM refresh_tokens WHERE user_id = $1::bigint", [userId]);
     }
@@ -298,6 +313,7 @@ const updateUserActivation = async ({ userId, isActive }) => {
     client.release();
   }
 };
+
 
 module.exports = {
   updateVenue, updateEvent, cancelEvent, setSeatBlocked,
