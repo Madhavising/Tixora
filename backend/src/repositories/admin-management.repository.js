@@ -12,9 +12,14 @@ const updateVenue = async (venueId, changes) => {
 
     if (changes.capacity !== undefined) {
       const count = await client.query(
-        `SELECT COUNT(*)::int AS seat_count
-         FROM seats s INNER JOIN events e ON e.id = s.event_id
-         WHERE e.venue_id = $1::bigint`,
+        `SELECT COALESCE(MAX(seat_count), 0)::int AS seat_count
+         FROM (
+           SELECT COUNT(*)::int AS seat_count
+           FROM seats s
+           INNER JOIN events e ON e.id = s.event_id
+           WHERE e.venue_id = $1::bigint
+           GROUP BY e.id
+         ) event_seat_counts`,
         [venueId]
       );
       if (changes.capacity < count.rows[0].seat_count) {
