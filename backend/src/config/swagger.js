@@ -133,11 +133,11 @@ module.exports = swaggerJsdoc({
         get: { tags: ["Tickets"], summary: "Get one ticket owned by the authenticated user", security: [{ bearerAuth: [] }], parameters: [{ in: "path", name: "id", required: true, schema: { type: "string" } }], responses: { "200": { description: "Ticket" }, "404": { description: "Ticket not found" } } }
       },
       "/api/v1/admin/venues": {
-        get: { tags: ["Admin"], summary: "List venues for administration", security: [{ bearerAuth: [] }], responses: { "200": { description: "Paginated venues" } },
+        get: { tags: ["Admin"], summary: "List venues for administration", security: [{ bearerAuth: [] }], responses: { "200": { description: "Paginated venues" } } },
         post: { tags: ["Admin"], summary: "Create a venue", security: [{ bearerAuth: [] }], requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["name", "address", "city", "country", "capacity"], properties: { name: { type: "string" }, address: { type: "string" }, city: { type: "string" }, country: { type: "string" }, capacity: { type: "integer" } } } } } }, responses: { "201": { description: "Venue created" } } }
       },
       "/api/v1/admin/events": {
-        get: { tags: ["Admin"], summary: "List all events including drafts and cancelled events", security: [{ bearerAuth: [] }], responses: { "200": { description: "Paginated events" } },
+        get: { tags: ["Admin"], summary: "List all events including drafts and cancelled events", security: [{ bearerAuth: [] }], responses: { "200": { description: "Paginated events" } } },
         post: { tags: ["Admin"], summary: "Create a draft event", security: [{ bearerAuth: [] }], requestBody: { required: true, content: { "application/json": { schema: { type: "object" } } } }, responses: { "201": { description: "Draft event created" } } }
       },
       "/api/v1/admin/events/{id}/seats": {
