@@ -319,6 +319,7 @@ const confirmBooking = async ({ bookingId, userId }) => {
     const itemsResult = await client.query(
       `SELECT oi.id, oi.seat_id, oi.event_id, s.is_blocked,
               e.status AS event_status, e.starts_at,
+              (e.starts_at <= NOW()) AS event_has_started,
               (e.sales_start_at IS NULL OR e.sales_start_at <= NOW()) AS sales_started,
               (e.sales_end_at IS NULL OR e.sales_end_at > NOW()) AS sales_open
        FROM order_items oi
@@ -332,7 +333,7 @@ const confirmBooking = async ({ bookingId, userId }) => {
     if (!itemsResult.rowCount) throw bookingError(409, "Booking has no reserved seats");
     for (const item of itemsResult.rows) {
       if (item.is_blocked) throw bookingError(409, "A reserved seat has been blocked");
-      if (item.event_status !== "published" || new Date(item.starts_at) <= new Date() ||
+      if (item.event_status !== "published" || item.event_has_started ||
           !item.sales_started || !item.sales_open) {
         throw bookingError(409, "Event is no longer available for confirmation");
       }
