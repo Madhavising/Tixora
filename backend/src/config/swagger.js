@@ -36,6 +36,24 @@ module.exports = swaggerJsdoc({
       { name: "Bookings" }, { name: "Tickets" }, { name: "Admin" }
     ],
     paths: {
+      "/api/v1/health": {
+        get: { tags: ["Authentication"], summary: "Check API and database health", responses: { "200": { description: "Service health" } } }
+      },
+      "/api/auth/signup": {
+        post: { tags: ["Authentication"], summary: "Create an account", requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["name", "email", "password"], properties: { name: { type: "string" }, email: { type: "string", format: "email" }, password: { type: "string", minLength: 8 } } } } } }, responses: { "201": { description: "Account created; refresh token is set as an HttpOnly cookie" }, "409": { description: "Email already registered" } } }
+      },
+      "/api/auth/login": {
+        post: { tags: ["Authentication"], summary: "Log in with email and password", requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["email", "password"], properties: { email: { type: "string", format: "email" }, password: { type: "string" } } } } } }, responses: { "200": { description: "Access token returned; refresh token set as an HttpOnly cookie" }, "401": { description: "Invalid credentials" } } }
+      },
+      "/api/auth/refresh": {
+        post: { tags: ["Authentication"], summary: "Rotate the refresh token", responses: { "200": { description: "New access and refresh tokens" }, "401": { description: "Refresh session expired or invalid" } } }
+      },
+      "/api/auth/logout": {
+        post: { tags: ["Authentication"], summary: "Revoke the refresh session", responses: { "204": { description: "Logged out" } } }
+      },
+      "/api/auth/github": {
+        get: { tags: ["Authentication"], summary: "Start optional GitHub OAuth login", responses: { "302": { description: "Redirect to GitHub" } } }
+      },
       "/api/v1/events": {
         get: {
           tags: ["Events"], summary: "List, search, filter and sort published events",
@@ -113,6 +131,20 @@ module.exports = swaggerJsdoc({
       },
       "/api/v1/tickets/{id}": {
         get: { tags: ["Tickets"], summary: "Get one ticket owned by the authenticated user", security: [{ bearerAuth: [] }], parameters: [{ in: "path", name: "id", required: true, schema: { type: "string" } }], responses: { "200": { description: "Ticket" }, "404": { description: "Ticket not found" } } }
+      },
+      "/api/v1/admin/venues": {
+        get: { tags: ["Admin"], summary: "List venues for administration", security: [{ bearerAuth: [] }], responses: { "200": { description: "Paginated venues" } },
+        post: { tags: ["Admin"], summary: "Create a venue", security: [{ bearerAuth: [] }], requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["name", "address", "city", "country", "capacity"], properties: { name: { type: "string" }, address: { type: "string" }, city: { type: "string" }, country: { type: "string" }, capacity: { type: "integer" } } } } } }, responses: { "201": { description: "Venue created" } } }
+      },
+      "/api/v1/admin/events": {
+        get: { tags: ["Admin"], summary: "List all events including drafts and cancelled events", security: [{ bearerAuth: [] }], responses: { "200": { description: "Paginated events" } },
+        post: { tags: ["Admin"], summary: "Create a draft event", security: [{ bearerAuth: [] }], requestBody: { required: true, content: { "application/json": { schema: { type: "object" } } } }, responses: { "201": { description: "Draft event created" } } }
+      },
+      "/api/v1/admin/events/{id}/seats": {
+        post: { tags: ["Admin"], summary: "Add seats to a draft event", security: [{ bearerAuth: [] }], parameters: [{ in: "path", name: "id", required: true, schema: { type: "string" } }], requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["seats"], properties: { seats: { type: "array", items: { type: "object" } } } } } } }, responses: { "201": { description: "Seats created" }, "409": { description: "Capacity exceeded or event is not a draft" } } }
+      },
+      "/api/v1/admin/events/{id}/publish": {
+        patch: { tags: ["Admin"], summary: "Publish an event that has seats and a future start time", security: [{ bearerAuth: [] }], parameters: [{ in: "path", name: "id", required: true, schema: { type: "string" } }], responses: { "200": { description: "Event published" } } }
       },
       "/api/v1/admin/venues/{id}": {
         patch: { tags: ["Admin"], summary: "Update venue details", security: [{ bearerAuth: [] }], parameters: [{ in: "path", name: "id", required: true, schema: { type: "string" } }], requestBody: { required: true, content: { "application/json": { schema: { type: "object" } } } }, responses: { "200": { description: "Updated venue" } } }
