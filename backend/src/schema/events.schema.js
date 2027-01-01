@@ -3,7 +3,13 @@ const { z } = require("zod");
 
 const bigintIdSchema = z.string()
   .regex(/^[1-9]\d{0,18}$/, "Invalid ID")
-  .refine(value => BigInt(value) <= 9223372036854775807n, "ID is too large");
+  .refine(value => {
+    try {
+      return BigInt(value) <= 9223372036854775807n;
+    } catch {
+      return false;
+    }
+  }, "ID is too large");
 
 const getEventsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),
