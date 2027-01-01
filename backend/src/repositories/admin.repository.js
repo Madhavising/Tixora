@@ -182,6 +182,20 @@ const createEventSeats = async (eventId, seats) => {
       throw error;
     }
 
+    const capacityResult = await client.query(
+      `SELECT v.capacity,
+              (SELECT COUNT(*)::int FROM seats s WHERE s.event_id = e.id) AS existing_seats
+       FROM events e
+       INNER JOIN venues v ON v.id = e.venue_id
+       WHERE e.id = $1::bigint`,
+      [eventId]
+    );
+    if (capacityResult.rows[0].existing_seats + seats.length > capacityResult.rows[0].capacity) {
+      const error = new Error("Seat count cannot exceed venue capacity");
+      error.statusCode = 409;
+      throw error;
+    }
+
     const values = [];
     const placeholders = [];
 
@@ -253,6 +267,16 @@ const publishEventById = async (eventId) => {
       const error = new Error(
         "Only draft events can be published"
       );
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const scheduleResult = await client.query(
+      "SELECT starts_at > NOW() AS starts_in_future FROM events WHERE id = $1::bigint",
+      [eventId]
+    );
+    if (!scheduleResult.rows[0].starts_in_future) {
+      const error = new Error("An event must start in the future before it can be published");
       error.statusCode = 409;
       throw error;
     }
