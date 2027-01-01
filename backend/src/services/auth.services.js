@@ -7,6 +7,7 @@ const tokens = require("../db/token.db");
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
 async function issueTokens(user) {
+  if (!user || !user.is_active) throw fail(403, "Account is inactive or unavailable");
   const jti = crypto.randomUUID();
   await tokens.save(jti, user.id);
   return {
