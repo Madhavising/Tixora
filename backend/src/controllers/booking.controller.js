@@ -32,7 +32,7 @@ const createBooking = async (req, res, next) => {
 
     return res.status(201).json({
       success: true,
-      message: "Seat reserved successfully",
+      message: "Seat reserved successfully for 10 minutes. No payment is collected by this application.",
       data: booking
     });
   } catch (error) {
@@ -125,7 +125,9 @@ const confirmBookingController = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      message: result.alreadyConfirmed ? "Booking was already confirmed" : "Booking confirmed and tickets issued",
+      message: result.alreadyConfirmed
+        ? "Booking was already confirmed. No payment was collected."
+        : "Booking confirmed without payment collection; tickets issued.",
       data: result
     });
   } catch (error) {
