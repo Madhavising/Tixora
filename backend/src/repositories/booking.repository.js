@@ -275,6 +275,21 @@ const confirmBooking = async ({ bookingId, userId }) => {
   try {
     await client.query("BEGIN");
 
+    // Lock event rows before the order row. Admin event cancellation uses
+    // the same lock order, reducing the chance of deadlocks under concurrency.
+    await client.query(
+      `SELECT e.id
+       FROM events e
+       WHERE e.id IN (
+         SELECT DISTINCT oi.event_id
+         FROM order_items oi
+         WHERE oi.order_id = $1::bigint
+       )
+       ORDER BY e.id
+       FOR SHARE OF e`,
+      [bookingId]
+    );
+
     const orderResult = await client.query(
       `SELECT id, status, expires_at, (expires_at IS NOT NULL AND expires_at <= NOW()) AS is_expired
        FROM orders
@@ -390,6 +405,22 @@ const cancelBooking = async ({ bookingId, userId }) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+
+    // Acquire event locks before the order lock, matching event cancellation
+    // and confirmation lock ordering.
+    await client.query(
+      `SELECT e.id
+       FROM events e
+       WHERE e.id IN (
+         SELECT DISTINCT oi.event_id
+         FROM order_items oi
+         INNER JOIN orders o ON o.id = oi.order_id
+         WHERE o.id = $1::bigint AND o.user_id = $2::bigint
+       )
+       ORDER BY e.id
+       FOR SHARE OF e`,
+      [bookingId, userId]
+    );
 
     const orderResult = await client.query(
       `SELECT id, status
