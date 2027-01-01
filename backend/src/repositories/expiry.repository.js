@@ -2,7 +2,7 @@
 const pool = require("../config/database");
 
 const expireReservations = async () => {
-  const result = await pool.query(\`
+  const result = await pool.query(`
     WITH expired_orders AS (
       UPDATE orders
       SET status = 'expired', updated_at = NOW()
@@ -21,7 +21,7 @@ const expireReservations = async () => {
     SELECT
       (SELECT COUNT(*) FROM expired_orders)::int AS expired_count,
       (SELECT COUNT(*) FROM released_items)::int AS released_count
-  \`);
+  `);
   return result.rows[0];
 };
 
