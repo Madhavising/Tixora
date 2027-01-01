@@ -7,7 +7,9 @@ const {
 const {
   reserveSeat,
   getMyBookings,
-  getMyBookingById
+  getMyBookingById,
+  confirmBooking,
+  cancelBooking
 } = require("../repositories/booking.repository");
 
 const createBooking = async (req, res, next) => {
@@ -104,8 +106,61 @@ const getMyBookingByIdController = async (req, res, next) => {
   }
 };
 
+
+const confirmBookingController = async (req, res, next) => {
+  try {
+    const validation = bigintIdSchema.safeParse(req.params.id);
+    if (!validation.success) {
+      return res.status(400).json({ success: false, message: "Invalid booking ID" });
+    }
+
+    const result = await confirmBooking({
+      bookingId: validation.data,
+      userId: req.user.id
+    });
+
+    if (result.expired) {
+      return res.status(409).json({ success: false, message: "Reservation expired. Please book the seat again." });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: result.alreadyConfirmed ? "Booking was already confirmed" : "Booking confirmed and tickets issued",
+      data: result
+    });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return next(error);
+  }
+};
+
+const cancelBookingController = async (req, res, next) => {
+  try {
+    const validation = bigintIdSchema.safeParse(req.params.id);
+    if (!validation.success) {
+      return res.status(400).json({ success: false, message: "Invalid booking ID" });
+    }
+
+    const result = await cancelBooking({
+      bookingId: validation.data,
+      userId: req.user.id
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: result.alreadyCancelled ? "Booking was already cancelled" : "Booking cancelled successfully",
+      data: result
+    });
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return next(error);
+  }
+};
+
 module.exports = {
   createBooking,
   getMyBookingsController,
-  getMyBookingByIdController
+  getMyBookingByIdController,
+  confirmBookingController,
+  cancelBookingController
 };
