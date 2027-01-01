@@ -62,10 +62,10 @@ const getEventById = async (req, res, next) => {
   }
 };
 
+
 const getVenues = async (req, res, next) => {
   try {
     const validation = venueListQuerySchema.safeParse(req.query);
-
     if (!validation.success) {
       return res.status(400).json({
         success: false,
@@ -74,23 +74,15 @@ const getVenues = async (req, res, next) => {
       });
     }
 
-    const { limit, cursor } = validation.data;
-
-    const venues = await adminRepository.getVenues({
-      limit,
-      cursor,
-    });
-
-    const nextCursor =
-      venues.length === limit ? venues[venues.length - 1].id : null;
-
+    const result = await adminRepository.getVenues(validation.data);
     return res.status(200).json({
       success: true,
       data: {
-        venues,
+        venues: result.venues,
         pagination: {
-          limit,
-          nextCursor,
+          limit: validation.data.limit,
+          hasMore: result.hasMore,
+          nextCursor: result.nextCursor,
         },
       },
     });
