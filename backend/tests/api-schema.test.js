@@ -37,6 +37,14 @@ test("event query rejects invalid date range", () => {
   assert.equal(result.success, false);
 });
 
+test("event cursor rejects malformed IDs without throwing", () => {
+  assert.equal(getEventsQuerySchema.safeParse({ cursor: "not-an-id" }).success, false);
+});
+
+test("venue ID rejects malformed values without throwing", () => {
+  assert.equal(getVenuesQuerySchema.safeParse({ cursor: "not-an-id" }).success, false);
+});
+
 test("event query rejects unsafe sort fields", () => {
   const result = getEventsQuerySchema.safeParse({ sortBy: "title; DROP TABLE events" });
   assert.equal(result.success, false);
@@ -56,6 +64,7 @@ test("venue query rejects invalid sort fields", () => {
 
 test("BIGINT validator rejects values outside PostgreSQL BIGINT", () => {
   assert.equal(idSchema.safeParse("9223372036854775808").success, false);
+  assert.equal(idSchema.safeParse("not-an-id").success, false);
   assert.equal(idSchema.safeParse("42").success, true);
 });
 
