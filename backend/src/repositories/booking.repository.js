@@ -275,10 +275,10 @@ const confirmBooking = async ({ bookingId, userId }) => {
     await client.query("BEGIN");
 
     const orderResult = await client.query(
-      \`SELECT id, status, expires_at, (expires_at IS NOT NULL AND expires_at <= NOW()) AS is_expired
+      `SELECT id, status, expires_at, (expires_at IS NOT NULL AND expires_at <= NOW()) AS is_expired
        FROM orders
        WHERE id = $1::bigint AND user_id = $2::bigint
-       FOR UPDATE\`,
+       FOR UPDATE`,
       [bookingId, userId]
     );
     if (!orderResult.rowCount) throw bookingError(404, "Booking not found");
@@ -287,12 +287,12 @@ const confirmBooking = async ({ bookingId, userId }) => {
     // Confirmation is idempotent: retrying returns the same issued tickets.
     if (order.status === "confirmed") {
       const existingTickets = await client.query(
-        \`SELECT t.id::text AS id, t.qr_code, t.issued_at,
+        `SELECT t.id::text AS id, t.qr_code, t.issued_at,
                 oi.id::text AS order_item_id
          FROM tickets t
          INNER JOIN order_items oi ON oi.id = t.order_item_id
          WHERE oi.order_id = $1::bigint AND t.revoked_at IS NULL
-         ORDER BY t.id\`,
+         ORDER BY t.id`,
         [bookingId]
       );
       await client.query("COMMIT");
@@ -317,7 +317,7 @@ const confirmBooking = async ({ bookingId, userId }) => {
     }
 
     const itemsResult = await client.query(
-      \`SELECT oi.id, oi.seat_id, oi.event_id, s.is_blocked,
+      `SELECT oi.id, oi.seat_id, oi.event_id, s.is_blocked,
               e.status AS event_status, e.starts_at,
               (e.sales_start_at IS NULL OR e.sales_start_at <= NOW()) AS sales_started,
               (e.sales_end_at IS NULL OR e.sales_end_at > NOW()) AS sales_open
@@ -325,7 +325,7 @@ const confirmBooking = async ({ bookingId, userId }) => {
        INNER JOIN seats s ON s.id = oi.seat_id
        INNER JOIN events e ON e.id = oi.event_id
        WHERE oi.order_id = $1::bigint
-       FOR UPDATE OF oi, s, e\`,
+       FOR UPDATE OF oi, s, e`,
       [bookingId]
     );
 
@@ -365,12 +365,12 @@ const confirmBooking = async ({ bookingId, userId }) => {
     }
 
     const tickets = await client.query(
-      \`SELECT t.id::text AS id, t.qr_code, t.issued_at,
+      `SELECT t.id::text AS id, t.qr_code, t.issued_at,
               oi.id::text AS order_item_id
        FROM tickets t
        INNER JOIN order_items oi ON oi.id = t.order_item_id
        WHERE oi.order_id = $1::bigint AND t.revoked_at IS NULL
-       ORDER BY t.id\`,
+       ORDER BY t.id`,
       [bookingId]
     );
 
@@ -390,10 +390,10 @@ const cancelBooking = async ({ bookingId, userId }) => {
     await client.query("BEGIN");
 
     const orderResult = await client.query(
-      \`SELECT id, status
+      `SELECT id, status
        FROM orders
        WHERE id = $1::bigint AND user_id = $2::bigint
-       FOR UPDATE\`,
+       FOR UPDATE`,
       [bookingId, userId]
     );
     if (!orderResult.rowCount) throw bookingError(404, "Booking not found");
@@ -408,11 +408,11 @@ const cancelBooking = async ({ bookingId, userId }) => {
     }
 
     const events = await client.query(
-      \`SELECT e.id, e.starts_at
+      `SELECT e.id, e.starts_at
        FROM order_items oi
        INNER JOIN events e ON e.id = oi.event_id
        WHERE oi.order_id = $1::bigint
-       FOR SHARE OF e\`,
+       FOR SHARE OF e`,
       [bookingId]
     );
     if (events.rows.some(event => new Date(event.starts_at) <= new Date())) {
@@ -428,10 +428,10 @@ const cancelBooking = async ({ bookingId, userId }) => {
       [bookingId]
     );
     const result = await client.query(
-      \`UPDATE orders
+      `UPDATE orders
        SET status = 'cancelled', cancelled_at = COALESCE(cancelled_at, NOW()), updated_at = NOW()
        WHERE id = $1::bigint
-       RETURNING id::text AS id, status, cancelled_at\`,
+       RETURNING id::text AS id, status, cancelled_at`,
       [bookingId]
     );
 
