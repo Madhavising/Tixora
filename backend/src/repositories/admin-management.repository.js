@@ -190,6 +190,29 @@ const setSeatBlocked = async ({ eventId, seatId, blocked }) => {
     );
     if (!seat.rowCount) throw fail(404, "Seat not found for this event");
 
+    // Clear an expired pending reservation before changing seat availability.
+    await client.query(
+      `WITH expired_orders AS (
+         UPDATE orders o
+         SET status = 'expired', updated_at = NOW()
+         WHERE o.status = 'pending'
+           AND o.expires_at IS NOT NULL
+           AND o.expires_at <= NOW()
+           AND o.id IN (
+             SELECT oi.order_id
+             FROM order_items oi
+             WHERE oi.seat_id = $1::bigint
+               AND oi.reservation_status = 'reserved'
+           )
+         RETURNING o.id
+       )
+       UPDATE order_items
+       SET reservation_status = 'released', updated_at = NOW()
+       WHERE order_id IN (SELECT id FROM expired_orders)
+         AND reservation_status = 'reserved'`,
+      [seatId]
+    );
+
     const active = await client.query(
       "SELECT EXISTS (SELECT 1 FROM order_items WHERE seat_id = $1::bigint AND reservation_status IN ('reserved', 'confirmed')) AS is_active",
       [seatId]
