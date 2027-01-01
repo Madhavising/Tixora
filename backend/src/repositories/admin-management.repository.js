@@ -54,13 +54,33 @@ const updateEvent = async (eventId, changes) => {
   try {
     await client.query("BEGIN");
     const currentResult = await client.query(
-      "SELECT id, status FROM events WHERE id = $1::bigint FOR UPDATE",
+      "SELECT id, status, venue_id, starts_at, ends_at, sales_start_at, sales_end_at FROM events WHERE id = $1::bigint FOR UPDATE",
       [eventId]
     );
     if (!currentResult.rowCount) throw fail(404, "Event not found");
     const current = currentResult.rows[0];
     if (["cancelled", "completed"].includes(current.status)) {
       throw fail(409, "Cancelled or completed events cannot be updated");
+    }
+
+    const nextStartsAt = changes.starts_at ?? current.starts_at;
+    const nextEndsAt = changes.ends_at ?? current.ends_at;
+    if (new Date(nextEndsAt) <= new Date(nextStartsAt)) {
+      throw fail(400, "Event end time must be after its start time");
+    }
+    const nextSalesStart = changes.sales_start_at === undefined ? current.sales_start_at : changes.sales_start_at;
+    const nextSalesEnd = changes.sales_end_at === undefined ? current.sales_end_at : changes.sales_end_at;
+    if (nextSalesStart && nextSalesEnd && new Date(nextSalesEnd) <= new Date(nextSalesStart)) {
+      throw fail(400, "Sales end time must be after sales start time");
+    }
+
+    if (changes.venue_id !== undefined) {
+      const venue = await client.query("SELECT capacity FROM venues WHERE id = $1::bigint", [changes.venue_id]);
+      if (!venue.rowCount) throw fail(404, "Venue not found");
+      const seatCount = await client.query("SELECT COUNT(*)::int AS count FROM seats WHERE event_id = $1::bigint", [eventId]);
+      if (seatCount.rows[0].count > venue.rows[0].capacity) {
+        throw fail(409, "The selected venue capacity is lower than the event seat count");
+      }
     }
 
     const structuralChange = ["venue_id", "starts_at", "ends_at"].some(key => changes[key] !== undefined);
