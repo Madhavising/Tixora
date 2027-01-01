@@ -275,11 +275,28 @@ const listUsers = async ({ limit, cursor }) => {
 };
 
 const updateUserActivation = async ({ userId, isActive }) => {
-  const result = await pool.query(
-    "UPDATE users SET is_active = $1, updated_at = NOW() WHERE id = $2::bigint RETURNING id::text AS id, name, email, role, is_active, updated_at",
-    [isActive, userId]
-  );
-  return result.rows[0] || null;
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      "UPDATE users SET is_active = $1, updated_at = NOW() WHERE id = $2::bigint RETURNING id::text AS id, name, email, role, is_active, updated_at",
+      [isActive, userId]
+    );
+    if (!result.rowCount) {
+      await client.query("COMMIT");
+      return null;
+    }
+    if (!isActive) {
+      await client.query("DELETE FROM refresh_tokens WHERE user_id = $1::bigint", [userId]);
+    }
+    await client.query("COMMIT");
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 module.exports = {
