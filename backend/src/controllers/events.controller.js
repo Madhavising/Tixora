@@ -1,5 +1,4 @@
 
-const { z } = require("zod");
 const { getEventsQuerySchema, bigintIdSchema } = require("../schema/events.schema");
 const eventsRepository = require("../repositories/events.repository");
 
