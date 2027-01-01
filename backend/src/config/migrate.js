@@ -4,13 +4,13 @@ const path = require("path");
 const pool = require("./database");
 
 const runMigrations = async () => {
-  await pool.query(\`
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       id BIGSERIAL PRIMARY KEY,
       filename VARCHAR(255) NOT NULL UNIQUE,
       applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
-  \`);
+  `);
 
   const migrationsDirectory = path.join(__dirname, "migrations");
   if (!fs.existsSync(migrationsDirectory)) return;
