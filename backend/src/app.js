@@ -72,7 +72,11 @@ app.get("/api/v1/health", async (req, res, next) => {
   }
 });
 
-app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+// Swagger UI uses inline initialization scripts; remove CSP only for this documentation route.
+app.use("/api/docs", (req, res, next) => {
+  res.removeHeader("Content-Security-Policy");
+  next();
+}, swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.use("/api/v1/events", eventsRoutes);
 app.use("/api/v1/venues", venuesRoutes);
