@@ -79,6 +79,9 @@ const updateUserActivation = (req, res, next) => {
   const body = activationSchema.safeParse(req.body);
   if (!id.success) return res.status(400).json({ success: false, message: "Invalid user ID" });
   if (!body.success) return res.status(400).json({ success: false, message: "is_active must be a boolean" });
+  if (String(req.user.id) === id.data && body.data.is_active === false) {
+    return res.status(409).json({ success: false, message: "You cannot deactivate your own account" });
+  }
   return (async () => {
     try {
       const user = await repository.updateUserActivation({ userId: id.data, isActive: body.data.is_active });
