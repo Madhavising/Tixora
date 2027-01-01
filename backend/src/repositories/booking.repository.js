@@ -205,6 +205,7 @@ const getMyBookings = async ({ userId, limit, cursor }) => {
     bookings,
     pagination: {
       limit,
+      hasMore,
       nextCursor: hasMore
         ? bookings[bookings.length - 1].id
         : null
