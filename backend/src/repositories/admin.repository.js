@@ -74,6 +74,7 @@ const getEventById = async (eventId) => {
 };
 
 
+
 const getVenues = async ({ limit, cursor }) => {
   const result = await pool.query(
     `SELECT
@@ -88,10 +89,16 @@ const getVenues = async ({ limit, cursor }) => {
      WHERE ($1::bigint IS NULL OR id < $1::bigint)
      ORDER BY id DESC
      LIMIT $2`,
-    [cursor || null, limit]
+    [cursor || null, limit + 1]
   );
 
-  return result.rows;
+  const hasMore = result.rows.length > limit;
+  const venues = result.rows.slice(0, limit);
+  return {
+    venues,
+    hasMore,
+    nextCursor: hasMore ? venues[venues.length - 1].id : null
+  };
 };
 
 const getVenueById = async (venueId) => {
