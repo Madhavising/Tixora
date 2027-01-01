@@ -147,9 +147,11 @@ module.exports = swaggerJsdoc({
         patch: { tags: ["Admin"], summary: "Publish an event that has seats and a future start time", security: [{ bearerAuth: [] }], parameters: [{ in: "path", name: "id", required: true, schema: { type: "string" } }], responses: { "200": { description: "Event published" } } }
       },
       "/api/v1/admin/venues/{id}": {
+        get: { tags: ["Admin"], summary: "Get one venue for administration", security: [{ bearerAuth: [] }], parameters: [{ in: "path", name: "id", required: true, schema: { type: "string" } }], responses: { "200": { description: "Venue details" }, "404": { description: "Venue not found" } } },
         patch: { tags: ["Admin"], summary: "Update venue details", security: [{ bearerAuth: [] }], parameters: [{ in: "path", name: "id", required: true, schema: { type: "string" } }], requestBody: { required: true, content: { "application/json": { schema: { type: "object" } } } }, responses: { "200": { description: "Updated venue" } } }
       },
       "/api/v1/admin/events/{id}": {
+        get: { tags: ["Admin"], summary: "Get one event for administration, including drafts", security: [{ bearerAuth: [] }], parameters: [{ in: "path", name: "id", required: true, schema: { type: "string" } }], responses: { "200": { description: "Event details" }, "404": { description: "Event not found" } } },
         patch: { tags: ["Admin"], summary: "Update event details", security: [{ bearerAuth: [] }], parameters: [{ in: "path", name: "id", required: true, schema: { type: "string" } }], requestBody: { required: true, content: { "application/json": { schema: { type: "object" } } } }, responses: { "200": { description: "Updated event" } } }
       },
       "/api/v1/admin/events/{id}/cancel": {
