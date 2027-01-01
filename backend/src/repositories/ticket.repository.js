@@ -63,7 +63,9 @@ const checkInTicket = async (ticketId) => {
     const result = await client.query(
       `SELECT t.id, t.checked_in_at, t.revoked_at,
               o.status AS booking_status, e.status AS event_status,
-              e.starts_at, e.ends_at
+              e.starts_at, e.ends_at,
+              (NOW() < e.starts_at - INTERVAL '6 hours'
+               OR NOW() > e.ends_at + INTERVAL '6 hours') AS outside_checkin_window
        FROM tickets t
        INNER JOIN order_items oi ON oi.id = t.order_item_id
        INNER JOIN orders o ON o.id = oi.order_id
@@ -90,9 +92,7 @@ const checkInTicket = async (ticketId) => {
       error.statusCode = 409;
       throw error;
     }
-    const now = Date.now();
-    if (now < new Date(ticket.starts_at).getTime() - 6 * 60 * 60 * 1000 ||
-        now > new Date(ticket.ends_at).getTime() + 6 * 60 * 60 * 1000) {
+    if (ticket.outside_checkin_window) {
       const error = new Error("Ticket is outside the check-in window");
       error.statusCode = 409;
       throw error;
